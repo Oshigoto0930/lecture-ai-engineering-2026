@@ -13,9 +13,8 @@ from pydantic_ai.models.test import TestModel
 
 from app.agent import agent
 
-BASE_TOOLS = {"search_glossary", "get_lecture_summary"}
-APPROVAL_TOOL = "save_learning_log"
 BASE_TOOLS = {"search_materials"}
+APPROVAL_TOOL = "save_learning_log"
 
 
 def _parts(result, kind):
@@ -46,7 +45,8 @@ def test_material_result_reaches_the_model(monkeypatch):
     with agent.override(model=model):
         result = agent.run_sync("RAGとは？")
     returns = _parts(result, ToolReturnPart)
-    assert returns and returns[0].tool_name == "search_glossary"
+    assert returns and returns[0].tool_name == "search_materials"
+    assert json.loads(returns[0].content)["results"] == [hit]
 
 
 def test_learning_log_save_waits_for_approval(tmp_path, monkeypatch):
@@ -60,5 +60,3 @@ def test_learning_log_save_waits_for_approval(tmp_path, monkeypatch):
     assert isinstance(result.output, DeferredToolRequests)
     assert [approval.tool_name for approval in result.output.approvals] == [APPROVAL_TOOL]
     assert not (tmp_path / "learning_log").exists()
-    assert returns and returns[0].tool_name == "search_materials"
-    assert json.loads(returns[0].content)["results"] == [hit]
